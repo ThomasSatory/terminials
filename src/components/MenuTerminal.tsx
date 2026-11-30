@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useWorkspaceStore } from "../store/workspace";
+import { copierTexte } from "../lib/pressePapier";
 import { Kbd } from "./ui/Kbd";
 import "../styles/menuTerminal.css";
 
@@ -85,7 +86,7 @@ function Menu({ x, y, actions }: { x: number; y: number; actions: ActionsTermina
   };
 
   const copier = () => {
-    if (selection) void navigator.clipboard?.writeText(selection).catch(() => {});
+    copierTexte(selection);
     terminer();
   };
   const coller = () => {
