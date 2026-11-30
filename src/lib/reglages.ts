@@ -87,7 +87,7 @@ export const REGLAGES_DEFAUT: ReglagesApp = {
     shell: "",
     dossierDepart: "~",
     defilement: 1000,
-    copierSelection: false,
+    copierSelection: true,
     reprendreSessions: true,
   },
   notifications: { systeme: true, bulle: true, son: false },

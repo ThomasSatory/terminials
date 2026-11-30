@@ -40,3 +40,6 @@ chrono = { workspace = true }
 # webview (celle du menu natif qu'il remplace). Déjà tirée par tauri, même version.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "2.0"
+# Copier dans le presse-papier GTK (CLIPBOARD et PRIMARY) : navigator.clipboard.writeText
+# est capricieux sous WebKitGTK. Déjà tirée par tauri, même version.
+gtk = "0.18"

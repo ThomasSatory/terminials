@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { spawnPty, closePty, type Pty } from "../lib/pty";
@@ -22,6 +23,8 @@ import { optionsTerminal } from "../lib/apparence";
 import { shellEffectif } from "../lib/reglages";
 import { oublierWebgl, reserverWebgl } from "../lib/webglPool";
 import { ouvrirMenuTerminal } from "./MenuTerminal";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { copierTexte } from "../lib/pressePapier";
 
 /** Calme exigé avant de refaire la grille après un redimensionnement : une réserve qui
     s’anime (dock) ou une fenêtre qu'on tire changent la taille à
@@ -65,6 +68,14 @@ export function TerminalPane({
     const term = new Terminal({ ...OPTIONS_TERMINAL, ...optionsTerminal(reglages.reglages) });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    // Liens : URL repérées dans le texte (addon) et hyperliens OSC 8 (ls --hyperlink, Claude
+    // Code…), ouverts dans le navigateur par le plugin opener. Le gestionnaire par défaut
+    // de xterm passe par window.open, qui ne mène nulle part dans la webview.
+    const ouvrirLien = (_e: MouseEvent, uri: string) => {
+      if (/^(https?|mailto):/i.test(uri)) void openUrl(uri).catch(() => {});
+    };
+    term.loadAddon(new WebLinksAddon(ouvrirLien));
+    term.options.linkHandler = { activate: ouvrirLien, allowNonHttpProtocols: true };
     term.open(host);
 
     // Couche terminal des raccourcis : return false = xterm n'avale pas la
@@ -86,6 +97,12 @@ export function TerminalPane({
           dispatchShortcut({ type: "toggle-mosaique" });
           return false;
         }
+      }
+      // Ctrl+Maj+C : copie la sélection (xterm ne le fait pas de lui-même).
+      if (e.type === "keydown" && e.ctrlKey && e.shiftKey && !e.altKey && e.code === "KeyC" && term.hasSelection()) {
+        e.preventDefault();
+        copierTexte(term.getSelection());
+        return false;
       }
       return terminalGardeTouche(e);
     });
@@ -285,7 +302,7 @@ export function TerminalPane({
     // faite (Ctrl+Maj+C reste disponible).
     const selectionSub = term.onSelectionChange(() => {
       if (!useReglagesStore.getState().reglages.terminal.copierSelection || !term.hasSelection()) return;
-      void navigator.clipboard?.writeText(term.getSelection()).catch(() => {});
+      copierTexte(term.getSelection());
     });
 
     return () => {

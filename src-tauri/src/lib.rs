@@ -202,6 +202,23 @@ fn coller_presse_papier(webview: tauri::Webview) -> Result<(), String> {
     Ok(())
 }
 
+/// Copie un texte dans le presse-papier du système, CLIPBOARD (Ctrl+V ailleurs) et PRIMARY
+/// (clic du milieu), par GTK sur le fil principal : navigator.clipboard.writeText est
+/// refusé ou perdu par WebKitGTK hors d'un geste utilisateur (copie à la sélection).
+#[tauri::command]
+fn copier_presse_papier(app: tauri::AppHandle, texte: String) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    app.run_on_main_thread(move || {
+        for sel in [gtk::gdk::SELECTION_CLIPBOARD, gtk::gdk::SELECTION_PRIMARY] {
+            gtk::Clipboard::get(&sel).set_text(&texte);
+        }
+    })
+    .map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "linux"))]
+    let _ = (app, texte);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -226,6 +243,7 @@ pub fn run() {
             workspace_ports,
             pty_cwd,
             coller_presse_papier,
+            copier_presse_papier,
             images::save_pasted_image,
             activity::activity_register_workspaces,
             activity::activity_collect_now,
