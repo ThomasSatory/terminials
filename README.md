@@ -4,6 +4,12 @@ Terminal desktop Linux pour faire tourner des **agents de code en parallèle** (
 
 Le but : rendre le travail des agents *observable*. Un **dock** flottant en bas de la fenêtre porte un avatar par espace de travail (état de l'agent, groupes repliables) ; au-dessus, la barre de l'espace actif (branche git, ports, onglets) et son terminal plein cadre. Halo et bulle quand un agent attend une entrée, mosaïque de tous les agents, palette de commandes, notifications desktop, CLI/socket pour piloter l'app.
 
+![Un espace ouvert : barre de l'espace (branche, onglets), terminal plein cadre et dock des espaces en bas](docs/screenshots/terminal.jpg)
+
+| Superviseur | Activité |
+|---|---|
+| ![Superviseur : état des agents par espace et fil de conversation](docs/screenshots/superviseur.jpg) | ![Activité : récap de la semaine, rythme par espace, commits et prompts](docs/screenshots/activite.jpg) |
+
 ## Fonctionnalités
 
 - **Terminaux** xterm.js (rendu WebGL avec repli DOM) sur PTY natifs (`portable-pty`). Chaque shell reçoit `TERM=xterm-256color` et `COLORTERM=truecolor`, déclarés par l'émulateur et jamais hérités (lancée depuis un raccourci .desktop, l'app n'a aucun `TERM` — et sans `TERM`, dircolors, git & co passent en monochrome). Les workspaces restent montés en arrière-plan : changer de workspace ne tue pas les shells.
