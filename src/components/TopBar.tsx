@@ -15,7 +15,9 @@ import { useUiStore } from "../store/ui";
 import { useDashboardStore } from "../store/dashboard";
 import { estEchapSeul, retourArme } from "../lib/retourMosaique";
 import { idOnglet, idPanneau } from "./TabbedTerminals";
+import { useWorkflowsStore } from "../store/workflows";
 import "../styles/topbar.css";
+import "../styles/workflow.css";
 
 /** Déplacement horizontal minimal avant qu'un appui devienne un glisser d'onglet ; en
     dessous, l'appui reste un clic de sélection. */
@@ -411,6 +413,8 @@ function BarreEspace({ wsId, entree: entreeProp }: { wsId: string; entree: boole
         </button>
       )}
 
+      <BoutonWorkflow wsId={ws.id} />
+
       <ToutFermer />
 
       {/* Icône discrète des Paramètres, à l'extrême droite (maquette Parametres). */}
@@ -549,5 +553,44 @@ function Onglet({
         <IconeFermer taille={10} />
       </button>
     </div>
+  );
+}
+
+/** Bouton du panneau Workflow : présent quand l'espace a un workflow récent (ou que le
+    panneau est ouvert) ; il tourne et nomme la phase en cours tant qu'un workflow avance. */
+function BoutonWorkflow({ wsId }: { wsId: string }) {
+  const ouvert = useWorkflowsStore((s) => s.panneauOuvert);
+  // Chaîne : la barre ne se re-rend qu'au changement de ce qu'affiche le bouton.
+  const etat = useWorkflowsStore((s) => {
+    const runs = s.runs[wsId];
+    if (!runs || runs.length === 0) return null;
+    const vivant = runs.find((r) => r.statut === "en_cours");
+    if (!vivant) return "repos";
+    const phase = vivant.phases.find((p) => p.etat === "en_cours")?.titre ?? vivant.nom;
+    return `vivant:${phase}`;
+  });
+  if (etat === null && !ouvert) return null;
+  const phase = etat?.startsWith("vivant:") ? etat.slice("vivant:".length) : null;
+  return (
+    <button
+      type="button"
+      className="topbar-workflow"
+      aria-pressed={ouvert}
+      data-vivant={phase !== null || undefined}
+      title={ouvert ? "Fermer le panneau workflow (Ctrl+Maj+F)" : "Panneau workflow (Ctrl+Maj+F)"}
+      onClick={() => dispatchShortcut({ type: "toggle-workflow" })}
+    >
+      {phase !== null ? (
+        <span className="wf-rond-tournant" aria-hidden="true" />
+      ) : (
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+          <circle cx="3" cy="3" r="1.6" />
+          <circle cx="3" cy="11" r="1.6" />
+          <circle cx="11" cy="7" r="1.6" />
+          <path d="M3 4.6 V9.4 M4.5 3.6 L9.6 6.3 M4.5 10.4 L9.6 7.7" />
+        </svg>
+      )}
+      <span className="topbar-workflow-texte">{phase ?? "Workflow"}</span>
+    </button>
   );
 }

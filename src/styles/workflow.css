@@ -1,0 +1,540 @@
+/* Panneau Workflow (maquette A « ligne de métro »). Classes préfixées `wf-`, valeurs posées
+   sur les jetons (tokens.css). Le panneau se cale à droite de la zone des terminaux, qui se
+   retire d'autant (RETRAIT_PANNEAU_WORKFLOW). */
+
+.wf-panneau {
+  position: absolute;
+  top: 22px;
+  right: 16px;
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--fond-panneau);
+  border-radius: var(--rayon-panneau);
+  box-shadow: inset 0 0 0 1px var(--filet-2);
+  color: var(--texte);
+  font-size: var(--taille-ui);
+  line-height: var(--interligne-ui);
+  font-weight: var(--graisse-normale);
+  overflow: hidden;
+  animation: wf-entree var(--duree-vue) var(--courbe-glisse) both;
+}
+@keyframes wf-entree {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wf-ressort {
+  flex: 1;
+}
+.wf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wf-intertitre {
+  font-size: var(--intertitre-taille);
+  font-weight: var(--intertitre-graisse);
+  letter-spacing: var(--intertitre-espacement);
+  text-transform: uppercase;
+  color: var(--texte-discret);
+}
+
+/* --- En-tête --- */
+.wf-entete {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 14px 18px;
+  border-bottom: 1px solid var(--filet-1);
+}
+.wf-entete-ligne {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wf-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: var(--graisse-moyenne);
+  white-space: nowrap;
+  color: var(--texte-discret);
+  background: var(--fond-discret);
+}
+.wf-statut[data-statut="en_cours"] {
+  color: var(--travail);
+  background: rgba(34, 211, 238, 0.12);
+}
+.wf-statut[data-statut="inactif"] {
+  color: var(--avertissement);
+  background: rgba(227, 179, 65, 0.12);
+}
+.wf-statut[data-statut="termine"] {
+  color: var(--succes);
+  background: rgba(126, 231, 135, 0.12);
+}
+.wf-statut[data-statut="echec"] {
+  color: var(--suppression);
+  background: rgba(255, 157, 148, 0.12);
+}
+.wf-nom,
+.wf-choix {
+  font-family: var(--police-mono);
+  font-size: 14px;
+  font-weight: var(--graisse-mono-normale-fort);
+  color: var(--texte-fort);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-choix {
+  appearance: none;
+  height: 28px;
+  padding: 0 28px 0 8px;
+  margin-left: -8px;
+  border: none;
+  border-radius: var(--rayon-controle);
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 3.8 L5 6.3 L7.5 3.8' fill='none' stroke='%239296a0' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  cursor: pointer;
+}
+.wf-choix:hover,
+.wf-choix:focus-visible {
+  background-color: var(--fond-survol);
+}
+.wf-choix option {
+  background: var(--fond-infobulle);
+}
+.wf-description {
+  font-size: 12px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wf-avancement {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: 2px;
+}
+.wf-segment {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--filet-3);
+}
+.wf-segment[data-etat="fait"] {
+  background: var(--succes);
+}
+.wf-segment[data-etat="en_cours"] {
+  background: linear-gradient(90deg, var(--travail) var(--avancement), var(--travail-piste) var(--avancement));
+}
+.wf-segment[data-etat="non_jouee"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--filet-3);
+}
+.wf-chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+}
+.wf-chiffres b {
+  color: var(--texte-fort);
+  font-weight: var(--graisse-moyenne-fort);
+}
+
+/* --- Vide --- */
+.wf-vide {
+  margin: 0;
+  padding: 22px 18px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+}
+.wf-vide p {
+  margin: 0 0 6px;
+}
+.wf-vide-aide {
+  font-size: 12px;
+}
+
+/* --- Ligne de métro --- */
+.wf-ligne {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 14px 16px 6px 18px;
+}
+.wf-station {
+  display: flex;
+  gap: 12px;
+}
+.wf-rail {
+  width: 18px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1px;
+}
+.wf-noeud {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--neutre);
+}
+.wf-troncon {
+  flex: 1;
+  width: 0;
+  min-height: 10px;
+  border-left: 2px dashed var(--filet-4);
+}
+.wf-station[data-etat="fait"] .wf-noeud {
+  border: none;
+  background: var(--succes);
+  color: var(--texte-sur-accent);
+}
+.wf-station[data-etat="fait"] .wf-troncon {
+  border-left: 2px solid rgba(126, 231, 135, 0.55);
+}
+.wf-station[data-etat="en_cours"] .wf-noeud {
+  border: 2px solid var(--travail);
+  background: var(--fond-panneau);
+  animation: wf-pouls 1.8s ease-out infinite;
+}
+.wf-station[data-etat="en_cours"] .wf-noeud::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--travail);
+}
+.wf-station[data-etat="non_jouee"] .wf-noeud {
+  border-style: dotted;
+}
+@keyframes wf-pouls {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(34, 211, 238, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-station[data-etat="en_cours"] .wf-noeud,
+  .wf-panneau {
+    animation: none;
+  }
+}
+
+.wf-station-corps {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 14px;
+}
+.wf-station-tete {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.wf-station-tete {
+  cursor: pointer;
+}
+button.wf-station-tete:hover .wf-station-titre {
+  color: var(--accent-focus);
+}
+.wf-station-titre {
+  color: var(--texte-fort);
+  font-weight: var(--graisse-moyenne-fort);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.wf-station[data-etat="en_cours"] .wf-station-titre {
+  font-weight: var(--graisse-forte-fort);
+}
+.wf-station[data-etat="a_venir"] .wf-station-titre,
+.wf-station[data-etat="non_jouee"] .wf-station-titre {
+  color: var(--texte);
+  font-weight: var(--graisse-moyenne-courant);
+}
+.wf-station-meta {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+  white-space: nowrap;
+}
+.wf-station-detail {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+}
+
+/* Phase ouverte : carte teintée (cyan si en cours). */
+/* Phase faite ou non jouée : le plan tient sur une ligne (en entier au survol). */
+.wf-station[data-etat="fait"] .wf-station-corps > .wf-station-detail,
+.wf-station[data-etat="non_jouee"] .wf-station-corps > .wf-station-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-station[data-etat="fait"] .wf-station-corps {
+  padding-bottom: 10px;
+}
+
+.wf-detail {
+  margin-top: 10px;
+  padding: 10px 10px 8px;
+  border-radius: 10px;
+  background: var(--fond-discret);
+  box-shadow: inset 0 0 0 1px var(--filet-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-station[data-etat="en_cours"] .wf-detail {
+  background: rgba(34, 211, 238, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.2);
+}
+.wf-detail > .wf-station-detail {
+  margin: 0 2px;
+}
+.wf-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.wf-etape-groupe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wf-fleche {
+  color: var(--neutre);
+}
+.wf-etape {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--rayon-controle-petit);
+  color: var(--texte-discret);
+  box-shadow: inset 0 0 0 1px var(--filet-3);
+  white-space: nowrap;
+}
+.wf-etape[data-etat="fait"] {
+  box-shadow: none;
+  background: rgba(126, 231, 135, 0.1);
+  color: var(--succes);
+}
+.wf-etape[data-etat="en_cours"] {
+  box-shadow: none;
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--travail);
+}
+
+.wf-agents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wf-agent {
+  display: grid;
+  grid-template-columns: 14px minmax(0, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--rayon-controle-petit);
+  font-size: 12px;
+}
+.wf-agent[data-etat="en_cours"] {
+  background: rgba(255, 255, 255, 0.04);
+}
+.wf-agent-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--succes);
+}
+.wf-agent[data-etat="interrompu"] .wf-agent-icone {
+  color: var(--neutre);
+}
+.wf-agent[data-etat="echec"] .wf-agent-icone {
+  color: var(--suppression);
+}
+.wf-agent-libelle {
+  font-family: var(--police-mono);
+  font-size: 11.5px;
+  font-weight: var(--graisse-mono-normale-courant);
+  color: var(--texte);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-agent[data-etat="en_cours"] .wf-agent-libelle {
+  color: var(--texte-fort);
+  font-weight: var(--graisse-mono-normale-fort);
+}
+.wf-agent-apercu {
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.wf-agent[data-etat="en_cours"] .wf-agent-apercu {
+  color: var(--texte);
+  font-weight: var(--graisse-normale-courant);
+}
+.wf-agent-outil {
+  color: var(--travail);
+}
+.wf-agent-duree {
+  font-size: 11px;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-normale-discret);
+  white-space: nowrap;
+  text-align: right;
+}
+.wf-lien {
+  align-self: flex-start;
+  margin-left: 4px;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.wf-lien:hover {
+  color: var(--accent-focus);
+}
+
+/* Rond qui tourne : un agent, une étape, le workflow travaille. */
+.wf-rond-tournant {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--travail-piste);
+  border-top-color: var(--travail);
+  animation: spin 0.9s linear infinite;
+}
+.wf-rond-petit {
+  width: 8px;
+  height: 8px;
+}
+
+/* --- Journal --- */
+.wf-journal {
+  flex: none;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--filet-1);
+}
+.wf-journal ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-family: var(--police-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--texte-discret);
+  font-weight: var(--graisse-mono-normale-discret);
+}
+.wf-journal li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-journal-heure {
+  color: var(--neutre);
+  margin-right: 10px;
+}
+
+/* --- Bouton de la barre du haut --- */
+.topbar-workflow {
+  height: 28px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  max-width: 220px;
+  border: none;
+  border-radius: var(--rayon-controle);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--texte);
+  background: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--filet-3);
+  transition: background var(--duree-survol);
+}
+.topbar-workflow:hover {
+  background: var(--fond-survol);
+}
+.topbar-workflow[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+.topbar-workflow[data-vivant] {
+  color: var(--travail);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+}
+.topbar-workflow-texte {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

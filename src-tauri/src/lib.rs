@@ -7,6 +7,7 @@ mod pty;
 mod reglages;
 mod socket;
 mod superviseur;
+mod workflows;
 
 use std::io::Read;
 use std::sync::Arc;
@@ -273,7 +274,9 @@ pub fn run() {
             superviseur::superviseur_signaler,
             superviseur::superviseur_etat,
             superviseur::superviseur_interrompre,
-            superviseur::superviseur_nouvelle_session
+            superviseur::superviseur_nouvelle_session,
+            // Panneau Workflow (workflows Claude Code des espaces).
+            workflows::workflows_espace
         ])
         .setup(|app| {
             activity::start_scheduler(app.handle().clone());

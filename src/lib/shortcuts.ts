@@ -19,6 +19,7 @@ export type ShortcutAction =
   | { type: "toggle-dashboard" }
   | { type: "toggle-parametres" } // Ctrl+Maj+, : vue Paramètres
   | { type: "toggle-superviseur" } // Ctrl+Maj+Espace : poste de suivi du superviseur
+  | { type: "toggle-workflow" } // Ctrl+Maj+F : panneau Workflow
   | { type: "new-group" }
   | { type: "toggle-group" } // replie/déplie le groupe du workspace actif
   | { type: "prev-workspace" }
@@ -61,6 +62,7 @@ const CTRL_SHIFT: Record<string, ShortcutAction> = {
   KeyH: { type: "toggle-dashboard" },
   Comma: { type: "toggle-parametres" },
   Space: { type: "toggle-superviseur" },
+  KeyF: { type: "toggle-workflow" },
   KeyG: { type: "new-group" },
   KeyE: { type: "toggle-group" },
   ArrowUp: { type: "move-workspace", dir: "up" },
