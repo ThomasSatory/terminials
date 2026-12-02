@@ -190,6 +190,7 @@ export function actionsDisponibles(ctx: ContextePalette): ActionDef[] {
   );
   if (actif) {
     out.push({ id: "new-tab", libelle: "Nouvel onglet", motsCles: "terminal shell", ...viaRaccourci({ type: "new-tab" }) });
+    out.push({ id: "toggle-workflow", libelle: "Panneau workflow", motsCles: "workflow agents plan avancement phases", ...viaRaccourci({ type: "toggle-workflow" }) });
     if (actif.cwd) {
       out.push({ id: "toggle-diff", libelle: "Voir les fichiers modifiés", motsCles: "diff git changements", ...viaRaccourci({ type: "toggle-diff" }) });
     }

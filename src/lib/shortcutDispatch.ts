@@ -8,6 +8,7 @@ import { useWorkspaceStore, navigableOrder, type Workspace } from "../store/work
 import { useDashboardStore } from "../store/dashboard";
 import { useUiStore } from "../store/ui";
 import { useSuperviseurStore } from "../store/superviseur";
+import { useWorkflowsStore } from "../store/workflows";
 
 /** Ferme les PTYs backend de tous les onglets d'un workspace (avant de le retirer du store). */
 function closeAllPtys(ws: Workspace, tabPtys: Record<string, number>): void {
@@ -36,6 +37,7 @@ export function fermerEspace(wsId: string): boolean {
   closeAllPtys(ws, s.tabPtys);
   s.closeWorkspace(ws.id);
   useUiStore.getState().oublierEspace(ws.id);
+  useWorkflowsStore.getState().oublierEspace(ws.id);
   return true;
 }
 
@@ -224,6 +226,19 @@ export function dispatchShortcut(action: ShortcutAction): void {
       }
       ui.basculerParametres();
       return;
+    case "toggle-workflow": {
+      // Le panneau vit à côté du terminal : l'ouvrir referme les vues qui le couvriraient.
+      const wf = useWorkflowsStore.getState();
+      if (!wf.panneauOuvert) {
+        useDashboardStore.getState().close();
+        useSuperviseurStore.getState().fermerPanneau();
+        ui.fermerParametres();
+        if (ui.vue !== "terminal") ui.setVue("terminal");
+        if (active?.diffOpen) s.toggleDiff(active.id);
+      }
+      wf.basculerPanneau();
+      return;
+    }
     case "toggle-superviseur":
       // Désactivé, le poste s'ouvre quand même : il présente le superviseur et propose
       // de l'activer (ou d'aller à ses réglages).

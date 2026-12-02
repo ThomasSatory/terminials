@@ -47,6 +47,7 @@ const LIBELLES: { [K in ShortcutAction["type"]]: Libelle } = {
   "toggle-dock": { groupe: "Vues", libelle: "Masquer ou afficher le dock" },
   "toggle-parametres": { groupe: "Vues", libelle: "Paramètres", motsCles: "reglages" },
   "toggle-superviseur": { groupe: "Vues", libelle: "Poste de suivi du superviseur", motsCles: "superviseur" },
+  "toggle-workflow": { groupe: "Vues", libelle: "Panneau workflow", motsCles: "workflow agents plan avancement" },
 };
 
 /** Copier et coller appartiennent au terminal (xterm), pas à la table de l'app : elle les

@@ -19,6 +19,9 @@ import { Toast } from "./components/Toast";
 import { Parametres } from "./components/parametres/Parametres";
 import { PosteSuperviseur } from "./components/superviseur/PosteSuperviseur";
 import { BulleSuperviseur } from "./components/superviseur/BulleSuperviseur";
+import { PanneauWorkflow, RETRAIT_PANNEAU_WORKFLOW } from "./components/workflow/PanneauWorkflow";
+import { useWorkflowsStore } from "./store/workflows";
+import { demarrerSondeWorkflows } from "./lib/sondeWorkflows";
 import { useShortcuts } from "./hooks/useShortcuts";
 import { useApparence } from "./hooks/useApparence";
 import { useOutilsSuperviseur } from "./hooks/useOutilsSuperviseur";
@@ -356,6 +359,10 @@ export default function App() {
     };
   }, []);
 
+  // Workflows Claude Code de l'espace actif (panneau Workflow, bouton de la barre).
+  useEffect(() => demarrerSondeWorkflows(), []);
+  const panneauWorkflow = useWorkflowsStore((s) => s.panneauOuvert);
+
   const active = workspaces.find((w) => w.id === activeId);
   const plein = vuePleinEcran({
     demarrage: booting,
@@ -398,7 +405,10 @@ export default function App() {
             cassé), JAMAIS de démontage (le cleanup d'un TerminalPane tue son shell).
             Sous une vue plein écran, le terminal actif est masqué de la même façon : il
             ne garde pas la saisie, et retrouve focus et taille au retour. */}
-        <div className="app-terminaux" style={{ bottom: reserve }}>
+        <div
+          className="app-terminaux"
+          style={{ bottom: reserve, ...(panneauWorkflow && active ? { right: RETRAIT_PANNEAU_WORKFLOW } : {}) }}
+        >
           {workspaces.map((w) => (
             <div
               key={w.id}
@@ -412,6 +422,9 @@ export default function App() {
             </div>
           ))}
         </div>
+        {/* Panneau Workflow : à droite des terminaux, qui se retirent d'autant ; caché sous
+            les vues plein écran (il ne couvre que la vue terminal). */}
+        {panneauWorkflow && active && plein === null && <PanneauWorkflow ws={active} bas={reserve} />}
         {/* Fichiers modifiés : sous la barre du haut (qui garde le bouton ± pour revenir),
             au-dessus des terminaux (toujours montés dessous), sous le dock. */}
         {plein === "diff" && active && <DiffOverlay ws={active} />}

@@ -9,3 +9,4 @@ pub mod osc;
 pub mod ports;
 pub mod reglages;
 pub mod superviseur;
+pub mod workflows;
