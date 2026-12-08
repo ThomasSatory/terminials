@@ -185,15 +185,48 @@ pub fn dossiers_sessions(
     out
 }
 
+/// Dossiers d'une même session dans tous les projets, `session` en tête. Une session qui
+/// change de dossier en cours de route (entrée dans un worktree) écrit dans deux projets :
+/// le script et le bilan sous le nouveau cwd, le journal et les agents sous celui du
+/// lancement.
+fn jumeaux(session: &Path) -> Vec<PathBuf> {
+    let mut out = vec![session.to_path_buf()];
+    let Some(id) = session.file_name().map(|n| n.to_string_lossy().to_string()) else {
+        return out;
+    };
+    if !id_valide(&id) {
+        return out;
+    }
+    let Some(projets) = session.parent().and_then(Path::parent) else {
+        return out;
+    };
+    if let Ok(l) = fs::read_dir(projets) {
+        for e in l.flatten() {
+            let d = e.path().join(&id);
+            if d != session && d.is_dir() {
+                out.push(d);
+            }
+        }
+    }
+    out
+}
+
 /// Exécutions des dossiers de session, actives dans la `fenetre_ms` qui précède
 /// `maintenant_ms`, les plus récentes d'abord (celles en cours en tête), `max` au plus.
 pub fn runs(dossiers: &[PathBuf], maintenant_ms: i64, fenetre_ms: i64, max: usize) -> Vec<Run> {
-    let mut candidats: Vec<(i64, &PathBuf, String)> = Vec::new();
-    for d in dossiers {
-        for id in ids_runs(d) {
-            if let Some(a) = activite_rapide(d, &id) {
+    // Une session = tous ses dossiers, d'où qu'elle soit arrivée dans la liste.
+    let mut sessions_vues = HashSet::new();
+    let sessions: Vec<Vec<PathBuf>> = dossiers
+        .iter()
+        .filter(|d| sessions_vues.insert(d.file_name().map(|n| n.to_owned())))
+        .map(|d| jumeaux(d))
+        .collect();
+    let mut candidats: Vec<(i64, &[PathBuf], String)> = Vec::new();
+    for dirs in &sessions {
+        for id in ids_runs(dirs) {
+            if let Some(a) = activite_rapide(dirs, &id) {
                 if a >= maintenant_ms - fenetre_ms {
-                    candidats.push((a, d, id));
+                    candidats.push((a, dirs, id));
                 }
             }
         }
@@ -202,7 +235,7 @@ pub fn runs(dossiers: &[PathBuf], maintenant_ms: i64, fenetre_ms: i64, max: usiz
     candidats.truncate(max);
     let mut out: Vec<Run> = candidats
         .into_iter()
-        .filter_map(|(_, d, id)| lire_run(d, &id, maintenant_ms))
+        .filter_map(|(_, dirs, id)| lire_run_dans(dirs, &id, maintenant_ms))
         .collect();
     let rang = |r: &Run| match r.statut {
         Statut::EnCours => 0,
@@ -216,32 +249,34 @@ pub fn runs(dossiers: &[PathBuf], maintenant_ms: i64, fenetre_ms: i64, max: usiz
     out
 }
 
-fn ids_runs(session: &Path) -> Vec<String> {
+fn ids_runs(dirs: &[PathBuf]) -> Vec<String> {
     let mut ids = HashSet::new();
-    if let Ok(l) = fs::read_dir(session.join("subagents/workflows")) {
-        for e in l.flatten() {
-            let n = e.file_name().to_string_lossy().to_string();
-            if n.starts_with("wf_") && e.path().is_dir() {
-                ids.insert(n);
+    for session in dirs {
+        if let Ok(l) = fs::read_dir(session.join("subagents/workflows")) {
+            for e in l.flatten() {
+                let n = e.file_name().to_string_lossy().to_string();
+                if n.starts_with("wf_") && e.path().is_dir() {
+                    ids.insert(n);
+                }
             }
         }
-    }
-    if let Ok(l) = fs::read_dir(session.join("workflows")) {
-        for e in l.flatten() {
-            let n = e.file_name().to_string_lossy().to_string();
-            if let Some(id) = n.strip_suffix(".json").filter(|s| s.starts_with("wf_")) {
-                ids.insert(id.to_string());
+        if let Ok(l) = fs::read_dir(session.join("workflows")) {
+            for e in l.flatten() {
+                let n = e.file_name().to_string_lossy().to_string();
+                if let Some(id) = n.strip_suffix(".json").filter(|s| s.starts_with("wf_")) {
+                    ids.insert(id.to_string());
+                }
             }
         }
-    }
-    if let Ok(l) = fs::read_dir(session.join("workflows/scripts")) {
-        for e in l.flatten() {
-            let n = e.file_name().to_string_lossy().to_string();
-            if let Some(i) = n
-                .strip_suffix(".js")
-                .and_then(|s| s.rfind("wf_").map(|i| s[i..].to_string()))
-            {
-                ids.insert(i);
+        if let Ok(l) = fs::read_dir(session.join("workflows/scripts")) {
+            for e in l.flatten() {
+                let n = e.file_name().to_string_lossy().to_string();
+                if let Some(i) = n
+                    .strip_suffix(".js")
+                    .and_then(|s| s.rfind("wf_").map(|i| s[i..].to_string()))
+                {
+                    ids.insert(i);
+                }
             }
         }
     }
@@ -255,26 +290,36 @@ fn mtime_ms(p: &Path) -> Option<i64> {
     Some(t.duration_since(UNIX_EPOCH).ok()?.as_millis() as i64)
 }
 
-fn trouver_script(session: &Path, run: &str) -> Option<PathBuf> {
+fn trouver_script(dirs: &[PathBuf], run: &str) -> Option<PathBuf> {
     let fin = format!("{run}.js");
-    fs::read_dir(session.join("workflows/scripts"))
-        .ok()?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| {
-            p.file_name()
-                .is_some_and(|n| n.to_string_lossy().ends_with(&fin))
-        })
+    dirs.iter().find_map(|session| {
+        fs::read_dir(session.join("workflows/scripts"))
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().ends_with(&fin))
+            })
+    })
+}
+
+/// Premier des dossiers de la session où `chemin` existe ; à défaut, sous le premier.
+fn dans_session(dirs: &[PathBuf], chemin: &str) -> PathBuf {
+    dirs.iter()
+        .map(|d| d.join(chemin))
+        .find(|p| p.exists())
+        .unwrap_or_else(|| dirs[0].join(chemin))
 }
 
 /// Dernière activité connue sans ouvrir de fichier : bilan, journal, dossier, script.
-fn activite_rapide(session: &Path, run: &str) -> Option<i64> {
-    let dir = session.join("subagents/workflows").join(run);
+fn activite_rapide(dirs: &[PathBuf], run: &str) -> Option<i64> {
+    let dir = dans_session(dirs, &format!("subagents/workflows/{run}"));
     [
-        Some(session.join("workflows").join(format!("{run}.json"))),
+        Some(dans_session(dirs, &format!("workflows/{run}.json"))),
         Some(dir.join("journal.jsonl")),
         Some(dir),
-        trouver_script(session, run),
+        trouver_script(dirs, run),
     ]
     .into_iter()
     .flatten()
@@ -283,14 +328,19 @@ fn activite_rapide(session: &Path, run: &str) -> Option<i64> {
 }
 
 /// État d'une exécution : son bilan s'il existe, sinon reconstitué du journal et des agents.
+/// Cherche dans tous les dossiers de la session (voir `jumeaux`).
 pub fn lire_run(session: &Path, run: &str, maintenant_ms: i64) -> Option<Run> {
-    let session_id = session.file_name()?.to_string_lossy().to_string();
-    let script = trouver_script(session, run);
+    lire_run_dans(&jumeaux(session), run, maintenant_ms)
+}
+
+fn lire_run_dans(dirs: &[PathBuf], run: &str, maintenant_ms: i64) -> Option<Run> {
+    let session_id = dirs.first()?.file_name()?.to_string_lossy().to_string();
+    let script = trouver_script(dirs, run);
     let meta = script
         .as_ref()
         .and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| lire_meta(&t));
-    let chemin_bilan = session.join("workflows").join(format!("{run}.json"));
+    let chemin_bilan = dans_session(dirs, &format!("workflows/{run}.json"));
     // Le bilan ne change plus une fois écrit : relu seulement s'il bouge.
     let bilan = en_cache(&BILANS, &chemin_bilan, || {
         fs::read_to_string(&chemin_bilan)
@@ -301,7 +351,7 @@ pub fn lire_run(session: &Path, run: &str, maintenant_ms: i64) -> Option<Run> {
     let mut r = match bilan {
         Some(r) => r,
         None => depuis_journal(
-            &session.join("subagents/workflows").join(run),
+            &dans_session(dirs, &format!("subagents/workflows/{run}")),
             run,
             meta.as_ref(),
             maintenant_ms,
@@ -310,7 +360,7 @@ pub fn lire_run(session: &Path, run: &str, maintenant_ms: i64) -> Option<Run> {
     r.session_id = session_id;
     r.script = script.map(|p| p.to_string_lossy().to_string());
     if r.derniere_activite_ms.is_none() {
-        r.derniere_activite_ms = activite_rapide(session, run);
+        r.derniere_activite_ms = activite_rapide(dirs, run);
     }
     Some(r)
 }

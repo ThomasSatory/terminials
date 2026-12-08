@@ -245,6 +245,39 @@ fn trouve_les_executions_d_un_espace() {
     assert!(runs(&dossiers, maintenant() + 7_200_000, 3_600_000, 5).is_empty());
 }
 
+/// Session entrée dans un worktree en cours de route : le script part sous le projet du
+/// worktree, le journal reste sous celui du lancement. Le run est lu en entier, une seule
+/// fois, que l'espace pointe sur l'un, l'autre ou les deux.
+#[test]
+fn session_repartie_sur_deux_projets() {
+    let d = tempfile::tempdir().unwrap();
+    let projets = d.path();
+    let session = session_en_cours(projets);
+    let wt = "/home/moi/dev/app/.claude/worktrees/lot";
+    let scripts = projets.join(slug_projet(wt)).join("sess-1/workflows/scripts");
+    fs::create_dir_all(&scripts).unwrap();
+    fs::rename(
+        session.join("workflows/scripts/revue-lot-wf_abc-123.js"),
+        scripts.join("revue-lot-wf_abc-123.js"),
+    )
+    .unwrap();
+    fs::remove_dir_all(session.join("workflows")).unwrap();
+
+    for cwds in [
+        vec![wt.to_string()],
+        vec!["/home/moi/dev/app".to_string()],
+        vec![wt.to_string(), "/home/moi/dev/app".to_string()],
+    ] {
+        let dossiers = dossiers_sessions(projets, &cwds, &[]);
+        let r = runs(&dossiers, maintenant(), 3_600_000, 5);
+        assert_eq!(r.len(), 1, "{cwds:?}");
+        assert_eq!(r[0].nom, "revue-lot", "{cwds:?}");
+        assert_eq!(r[0].session_id, "sess-1");
+        assert_eq!(r[0].nb_agents, 3, "{cwds:?}");
+        assert_eq!(r[0].phases.len(), 3, "{cwds:?}");
+    }
+}
+
 #[test]
 fn resume_des_appels_d_outil() {
     let e = serde_json::json!({"pattern": "onError", "path": "/r/mobile/src"});
